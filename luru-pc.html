@@ -171,7 +171,8 @@ function toast(m){const t=document.getElementById('toast');t.textContent=m;t.sty
 function setSync(ok,msg){const s=document.getElementById('syncDot');s.className='syncs '+(ok?'ok':'bad');s.textContent=msg;}
 
 async function readAll(){ const r=await fetch(DBURL+'.json',{cache:'no-store'}); if(!r.ok)throw new Error('HTTP '+r.status); return r.json(); }
-async function writeNode(path,val){ const r=await fetch(DBURL+path+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(val)}); if(!r.ok)throw new Error('HTTP '+r.status); }
+function cleanKeys(v){ if(Array.isArray(v)) return v.map(cleanKeys); if(v&&typeof v==='object'){ const o={}; Object.keys(v).forEach(function(k){ o[String(k).replace(/[.#$\[\]\/]/g,'')]=cleanKeys(v[k]); }); return o; } return v; }
+async function writeNode(path,val){ const r=await fetch(DBURL+path+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(cleanKeys(val))}); if(!r.ok)throw new Error('HTTP '+r.status); }
 async function save(){ try{ await writeNode('', DB); setSync(true,'● 已同步'); try{ await writeNode('__backup/'+currentBizKey(), DB); }catch(e){} }catch(e){ setSync(false,'● 同步失败'); toast('同步失败:'+e.message); } }
 
 function ensureDB(){
